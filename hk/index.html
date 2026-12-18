@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="香港行情">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>香港住宅官方統計板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* 香港住宅官方統計板:差餉物業估價署、土地註冊處的官方統計(沒有逐筆);配色與各縣市行情板相同。 */
+:root{
+  --bg:#f3f6fb; --panel:#ffffff; --ink:#14233b; --muted:#5b6880; --line:#d8deea;
+  --accent:#c2410c; --accent-soft:#fdeadb; --chart:#1e4fa8; --chart-soft:#dbe6f7;
+  --warn:#856404; --warn-soft:#fff3cd; --up:#c92a2a; --down:#1b7a4a; --nodata:#e6eaf1;
+  --s1:#1e4fa8; --s2:#c2410c; --s3:#1b7a4a; --s4:#7a4bb5; --s5:#b8860b; --s6:#0e7490;
+  --display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1624; --panel:#172135; --ink:#e6ebf5; --muted:#97a3ba; --line:#2a3650;
+    --accent:#ff9a4d; --accent-soft:#3b2616; --chart:#6ea8ff; --chart-soft:#1f3458;
+    --warn:#e6c35a; --warn-soft:#39301a; --up:#ff8a80; --down:#62c48e; --nodata:#222d44;
+    --s1:#6ea8ff; --s2:#ff9a4d; --s3:#62c48e; --s4:#b697ee; --s5:#e6c35a; --s6:#5fd0e6; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px}
+h1{font-family:var(--display);font-weight:900;font-size:26px;margin:0;letter-spacing:.04em;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:17px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+button{font:inherit;font-weight:500;border:1px solid var(--ink);background:var(--panel);color:var(--ink);padding:7px 14px;border-radius:4px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible,th[tabindex]:focus-visible,path[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cityswitch{display:inline-flex;flex-wrap:wrap;align-self:center;border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:13px;background:var(--panel)}
+.cityswitch a,.cityswitch span{padding:5px 12px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.cityswitch span[aria-current]{background:var(--ink);color:var(--panel);font-weight:700}
+.cityswitch a:hover,.cityswitch a:focus-visible{background:var(--accent-soft);color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px}
+.grp>span{font-size:12px;color:var(--muted);margin-right:2px}
+.grp button{font-size:13px;padding:3px 11px;border-radius:99px;min-height:32px;border-color:var(--line);white-space:nowrap}
+.grp button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--chart);border-radius:6px;padding:10px 14px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-family:var(--display);font-weight:900;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile .v small{font-family:var(--body);font-weight:400;font-size:12px;color:var(--muted);margin-left:4px}
+.tile .n{font-size:12px;color:var(--muted)}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--body);fill:var(--muted);font-variant-numeric:tabular-nums}
+#map path.ar{stroke:var(--panel);stroke-linejoin:round;cursor:pointer;vector-effect:non-scaling-stroke;stroke-width:1}
+#map path.ar:hover{stroke:var(--accent);stroke-width:2}
+#map path.ar.sel{stroke:var(--accent);stroke-width:2.5}
+#map text.lb{fill:var(--ink);text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-linejoin:round;font-weight:500}
+#map{max-height:78vh}
+.scope{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.scope h2{margin:0}
+.scope button{font-size:13px;padding:3px 11px;border-radius:99px;min-height:32px}
+.scope a{font-size:13px;color:var(--accent);white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
+#tip{font-size:13px;min-height:42px;margin-top:6px;padding:6px 10px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.tscroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:12px;position:sticky;top:0;background:var(--panel);z-index:1}
+th[tabindex]{cursor:pointer}
+th[aria-sort]{color:var(--accent)}
+td.num,th.num{text-align:right}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--bg)}
+tr.sel td{background:var(--accent-soft)}
+tr.tot td{font-weight:700;border-bottom:2px solid var(--line)}
+td .nm{border:0;background:none;padding:0;color:var(--ink);font:inherit;font-weight:500;text-align:left;cursor:pointer;min-height:0}
+tr.row td .nm{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+td .pin{border:1px solid var(--line);background:none;padding:0 6px;border-radius:99px;font-size:12px;min-height:24px;color:var(--muted)}
+td .pin.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+td a.bd{color:var(--accent);font-size:12px}
+td .lown{color:var(--muted);font-size:11px}
+td svg.sp{width:66px;height:22px;display:inline-block;vertical-align:middle}
+#tbl th,#tbl td{padding:6px 5px}
+#tbl td:nth-child(2){white-space:normal;min-width:5.5em}
+.rk{color:var(--muted);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chips span{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 9px}
+.chips span i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chips span button{border:0;background:none;padding:0 6px;min-height:24px;color:var(--muted);font-size:14px}
+.chips span.fix{padding-right:9px}
+#chartRead{font-size:12.5px;color:var(--muted);min-height:20px;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 12px}
+#chartRead b{color:var(--ink);font-weight:500}
+.note{font-size:12.5px;color:var(--muted)}
+.note li{margin:2px 0}
+.note ul{margin:6px 0 0;padding-left:18px}
+@media (max-width:640px){
+  .wrap{padding:12px 8px 36px;gap:12px}
+  h1{font-size:22px}
+  .cityswitch{font-size:12px}.cityswitch a,.cityswitch span{padding:4px 10px}
+  .panel{padding:10px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tile .v{font-size:22px}
+  .hm{display:none}
+  th,td{padding:6px 5px}
+  td svg.sp{width:60px}
+}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-color:var(--warn);font-size:13.5px}
+.rate{font-size:13px;color:var(--muted);white-space:nowrap}
+.rate input{font:inherit;width:5.2em;padding:3px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);text-align:right}
+h3{font-family:var(--display);font-weight:600;font-size:15px;margin:0 0 8px}
+.read{font-size:12.5px;color:var(--muted);min-height:20px;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 12px}
+.read b{color:var(--ink);font-weight:500}
+.read i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.two2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+@media (max-width:900px){.two2{grid-template-columns:minmax(0,1fr)}}
+.brow{display:grid;grid-template-columns:minmax(8.5em,auto) minmax(0,1fr) 7.2em;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
+.brow .bb{background:var(--chart-soft);border-radius:3px;height:14px;overflow:hidden}
+.brow .bb i{display:block;height:100%;background:var(--chart)}
+.brow .bv{text-align:right;font-variant-numeric:tabular-nums}
+.brow .bv small{display:block;color:var(--muted);font-size:11px}
+sup.lown{margin-left:2px}
+#t1 tr.sel td{font-weight:500}
+svg{touch-action:pan-y}
+#map2 path.ar{stroke:var(--panel);stroke-linejoin:round;cursor:pointer;vector-effect:non-scaling-stroke;stroke-width:1}
+#map2 path.ar:hover{stroke:var(--accent);stroke-width:2}
+#map2 path.ar.sel{stroke:var(--accent);stroke-width:2.5}
+#map2 text.lb{fill:var(--ink);text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-linejoin:round;font-weight:500}
+#map2{border:1px dashed var(--accent);border-radius:4px;max-height:60vh}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>香港住宅官方統計板</h1>
+      <p class="sub" id="dataInfo">資料載入中</p>
+    </div>
+    <nav class="cityswitch" aria-label="切換行情板"><a href="https://jey2204-creator.github.io/lvr-board/tw/" data-prod="https://jey2204-creator.github.io/lvr-board/tw/" data-beta="https://jey2204-creator.github.io/lvr-board/tw/beta/" title="切換到全台總覽">全台</a><a href="https://jey2204-creator.github.io/lvr-board/" data-prod="https://jey2204-creator.github.io/lvr-board/" data-beta="https://jey2204-creator.github.io/lvr-board/beta/" title="切換到嘉義・雲林行情板">嘉義・雲林</a><a href="https://jey2204-creator.github.io/lvr-board/khh/" data-prod="https://jey2204-creator.github.io/lvr-board/khh/" data-beta="https://jey2204-creator.github.io/lvr-board/khh/beta/" title="切換到高雄行情板">高雄</a><a href="https://jey2204-creator.github.io/lvr-board/ptg/" data-prod="https://jey2204-creator.github.io/lvr-board/ptg/" data-beta="https://jey2204-creator.github.io/lvr-board/ptg/beta/" title="切換到屏東行情板">屏東</a><a href="https://jey2204-creator.github.io/lvr-board/tnn/" data-prod="https://jey2204-creator.github.io/lvr-board/tnn/" data-beta="https://jey2204-creator.github.io/lvr-board/tnn/beta/" title="切換到台南行情板">台南</a><a href="https://jey2204-creator.github.io/lvr-board/txg/" data-prod="https://jey2204-creator.github.io/lvr-board/txg/" data-beta="https://jey2204-creator.github.io/lvr-board/txg/beta/" title="切換到台中行情板">台中</a><a href="https://jey2204-creator.github.io/lvr-board/chw/" data-prod="https://jey2204-creator.github.io/lvr-board/chw/" data-beta="https://jey2204-creator.github.io/lvr-board/chw/beta/" title="切換到彰投行情板">彰投</a><a href="https://jey2204-creator.github.io/lvr-board/hsz/" data-prod="https://jey2204-creator.github.io/lvr-board/hsz/" data-beta="https://jey2204-creator.github.io/lvr-board/hsz/beta/" title="切換到竹竹苗行情板">竹竹苗</a><a href="https://jey2204-creator.github.io/lvr-board/tyn/" data-prod="https://jey2204-creator.github.io/lvr-board/tyn/" data-beta="https://jey2204-creator.github.io/lvr-board/tyn/beta/" title="切換到桃園行情板">桃園</a><a href="https://jey2204-creator.github.io/lvr-board/ntp/" data-prod="https://jey2204-creator.github.io/lvr-board/ntp/" data-beta="https://jey2204-creator.github.io/lvr-board/ntp/beta/" title="切換到新北行情板">新北</a><a href="https://jey2204-creator.github.io/lvr-board/tpe/" data-prod="https://jey2204-creator.github.io/lvr-board/tpe/" data-beta="https://jey2204-creator.github.io/lvr-board/tpe/beta/" title="切換到台北行情板">台北</a><a href="https://jey2204-creator.github.io/lvr-board/klg/" data-prod="https://jey2204-creator.github.io/lvr-board/klg/" data-beta="https://jey2204-creator.github.io/lvr-board/klg/beta/" title="切換到基宜行情板">基宜</a><a href="https://jey2204-creator.github.io/lvr-board/east/" data-prod="https://jey2204-creator.github.io/lvr-board/east/" data-beta="https://jey2204-creator.github.io/lvr-board/east/beta/" title="切換到花東離島行情板">花東離島</a><a href="https://jey2204-creator.github.io/lvr-board/hanoi/" data-prod="https://jey2204-creator.github.io/lvr-board/hanoi/" data-beta="https://jey2204-creator.github.io/lvr-board/hanoi/beta/" title="切換到河內開價行情板">河內</a><span aria-current="page">香港</span><a href="https://jey2204-creator.github.io/lvr-board/cn/" data-prod="https://jey2204-creator.github.io/lvr-board/cn/" data-beta="https://jey2204-creator.github.io/lvr-board/cn/beta/" title="切換到中國 70 城房價總覽">中國</a><a href="https://jey2204-creator.github.io/lvr-board/fuk/" data-prod="https://jey2204-creator.github.io/lvr-board/fuk/" data-beta="https://jey2204-creator.github.io/lvr-board/fuk/beta/" title="切換到福岡市行情板">福岡</a></nav>
+    <script>addEventListener("DOMContentLoaded",function(){if(document.getElementById("betaBanner"))document.querySelectorAll(".cityswitch a[data-beta]").forEach(function(a){a.href=a.dataset.beta;});});</script>
+  </header>
+
+  <div class="panel warnbox">⚠️ 這一頁是<b>官方統計</b>，不是逐筆成交:單價只分到「港島/九龍/新界 3 區 × 面積 5 級」，沒有 18 區單價，也沒有個別屋苑。香港用<b>實用面積</b>(不含公設)計價，換成萬/坪會比台灣含公設的口徑貴，粗估約打 7 折才可比，頁面數字<b>沒有</b>做這個調整。</div>
+
+  <div class="panel bar">
+    <div class="grp" id="unitGrp"><span>單位</span><button data-u="tw">台幣萬/坪</button><button data-u="hk">港元/呎</button></div>
+    <label class="rate">匯率 1 港元 = <input id="rate" type="number" step="0.01" min="1" max="10" inputmode="decimal"> 台幣</label>
+    <span class="note" id="unitNote"></span>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="panel">
+    <div class="scope"><h2 id="c1Title">售價走勢</h2></div>
+    <div class="bar" style="margin-bottom:8px">
+      <div class="grp" id="metGrp"><span>看什麼</span><button data-m="price">售價</button><button data-m="rent">租金</button><button data-m="yield">租金回報率</button></div>
+      <div class="grp" id="clsGrp"><span>面積</span></div>
+      <div class="grp rng" data-for="c1"><span>期間</span><button data-r="60">5 年</button><button data-r="120">10 年</button><button data-r="0">全部</button></div>
+    </div>
+    <svg id="c1" role="img" aria-label="各區走勢圖"></svg>
+    <div id="c1Read" class="read"></div>
+    <div class="tscroll" style="margin-top:10px"><table id="t1"></table></div>
+    <p class="note" id="t1Note"></p>
+  </section>
+
+  <section class="panel">
+    <div class="scope"><h2>售價指數與租金指數(全港，1999 年 = 100)</h2></div>
+    <div class="bar" style="margin-bottom:8px">
+      <div class="grp" id="idxGrp"><span>類別</span><button data-k="All">全部</button><button data-k="ABC">中小型(A～C)</button><button data-k="DE">大型(D、E)</button></div>
+      <div class="grp rng" data-for="c2"><span>期間</span><button data-r="60">5 年</button><button data-r="120">10 年</button><button data-r="0">全部</button></div>
+    </div>
+    <svg id="c2" role="img" aria-label="指數走勢圖"></svg>
+    <div id="c2Read" class="read"></div>
+    <p class="note" id="c2Note"></p>
+  </section>
+
+  <section class="panel">
+    <div class="scope"><h2>住宅買賣合約:一手與二手(每月)</h2></div>
+    <div class="bar" style="margin-bottom:8px">
+      <div class="grp" id="salGrp"><span>看什麼</span><button data-k="n">宗數</button><button data-k="v">金額</button></div>
+      <div class="grp rng" data-for="c3"><span>期間</span><button data-r="60">5 年</button><button data-r="120">10 年</button><button data-r="0">全部</button></div>
+    </div>
+    <svg id="c3" role="img" aria-label="一手二手成交圖"></svg>
+    <div id="c3Read" class="read"></div>
+    <p class="note">來源是差餉物業估價署(2002 年起)。一手 = 向發展商買的新盤，二手 = 其他。最新 1～2 個月可能還會修正。</p>
+  </section>
+
+  <section class="panel">
+    <div class="scope"><h2 id="lrTitle">土地註冊處 10 個分區的成交</h2></div>
+    <div class="two2">
+      <div class="tscroll"><table id="t2"></table></div>
+      <div>
+        <h3>住宅成交的總價分布</h3>
+        <div id="bands"></div>
+        <p class="note" id="bandNote"></p>
+      </div>
+    </div>
+    <p class="note">分區是土地註冊處自己的 10 區(港島、九龍各算一區，新界分 8 區;荃灣通常含葵青)，宗數與金額<b>包含非住宅</b>(車位、商舖、寫字樓)，所以「平均每宗金額」只能看趨勢，不能當成住宅單價。以送交註冊的日期計，大約比簽約晚 1 個月。</p>
+  </section>
+
+  <section class="panel">
+    <div class="scope"><h2 id="mapTitle">18 區:私人住宅存量、空置與未來供應</h2></div>
+    <div class="bar" style="margin-bottom:8px">
+      <div class="grp" id="mapGrp"><span>地圖上色</span><button data-k="fcPct">未來 2 年供應占存量</button><button data-k="fc">未來 2 年預測落成</button><button data-k="vacPct">空置率</button><button data-k="stock">存量</button></div>
+    </div>
+    <div class="two">
+      <div>
+        <svg id="map" role="img" aria-label="香港 18 區地圖"></svg>
+        <h3 style="margin:10px 0 4px">市區放大(港島、九龍)</h3>
+        <svg id="map2" role="img" aria-label="港島與九龍放大圖"></svg>
+        <div class="legend" id="mapLegend"></div>
+        <div id="tip">點地圖或右表的區名看細節</div>
+      </div>
+      <div class="tscroll"><table id="t3"></table></div>
+    </div>
+    <p class="note" id="mapNote"></p>
+  </section>
+
+  <section class="panel">
+    <div class="scope"><h2>全港每年落成量與入住量</h2></div>
+    <svg id="c4" role="img" aria-label="每年落成量與入住量"></svg>
+    <div id="c4Read" class="read"></div>
+    <p class="note" id="c4Note"></p>
+  </section>
+
+  <section class="panel note">
+    <b>說明</b>
+    <ul>
+      <li>面積分級(實用面積):A 類 40 ㎡ 以下(約 12.1 坪以下)、B 類 40～69.9 ㎡(12.1～21.1 坪)、C 類 70～99.9 ㎡(21.2～30.2 坪)、D 類 100～159.9 ㎡(30.3～48.4 坪)、E 類 160 ㎡ 以上(48.4 坪以上)。</li>
+      <li>售價與租金是差餉物業估價署依當月成交算出的<b>平均值</b>，不是中位數，成交組合改變時會跳動;D、E 類成交少，跳動更大。帶「臨時」的月份之後會修正，「成交少」表示當月樣本很少。</li>
+      <li>租金回報率 = 當月平均租金 × 12 ÷ 當月平均售價，是未扣稅費、管理費與空置的毛回報。</li>
+      <li>換算:1 坪 = 3.30579 ㎡ = 35.58 平方呎。台幣數字用上面那一個匯率換算，歷年漲跌是港元計價，<b>不含匯率變動</b>。</li>
+      <li>資料來源:差餉物業估價署「物業市場統計資料」、土地註冊處「每月統計資料」、民政事務總署「地方行政區分界」，都取自香港政府開放數據平台 DATA.GOV.HK，依其使用條款使用;版權屬香港特別行政區政府，本頁是整理後的衍生資料，未經政府認可。</li>
+      <li>沒有放的資料:一手新盤的逐筆成交紀錄冊(一手住宅物業銷售資訊網要人工同意聲明與驗證碼，不能自動抓)、二手逐筆成交(只有民間網站有)。</li>
+    </ul>
+  </section>
+</div>
+<script src="data.js"></script>
+<script src="geo.js"></script>
+<script>
+(function(){
+"use strict";
+var D=window.HKD,G=window.HKGEO,$=function(i){return document.getElementById(i);};
+if(!D||!G){$("dataInfo").textContent="資料檔載入失敗，請重新整理";return;}
+var SVG="http://www.w3.org/2000/svg",M2P=3.30579,M2F=10.7639;
+var REG=[["H","港島","var(--s1)"],["K","九龍","var(--s2)"],["N","新界","var(--s3)"]];
+var CLS=[["A","A 類(12 坪以下)"],["B","B 類(12～21 坪)"],["C","C 類(21～30 坪)"],["D","D 類(30～48 坪)"],["E","E 類(48 坪以上)"]];
+var ST={u:"tw",rate:4.15,cls:"A",met:"price",idx:"All",sal:"n",map:"fcPct",rng:{c1:120,c2:120,c3:60},sel:null};
+try{var s=JSON.parse(localStorage.getItem("hkStat")||"{}");if(s.u==="tw"||s.u==="hk")ST.u=s.u;if(s.rate>1&&s.rate<10)ST.rate=+s.rate;}catch(e){}
+function save(){try{localStorage.setItem("hkStat",JSON.stringify({u:ST.u,rate:ST.rate}));}catch(e){}}
+function mlist(m0,n){var y=+m0.slice(0,4),m=+m0.slice(5),a=[];for(var i=0;i<n;i++){a.push(y+"-"+(m<10?"0":"")+m);m++;if(m>12){m=1;y++;}}return a;}
+var PM=mlist(D.pm0,D.pn),IM=mlist(D.im0,D["in"]),SM=mlist(D.sm0,D.sales.pn.length),LM=mlist(D.lm0,D.ln);
+function fmtN(v,d){if(v==null||isNaN(v))return "—";return v.toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
+function pct(a,b,d){if(a==null||b==null||!b)return null;return (a/b-1)*100;}
+function pctH(p,d){if(p==null)return '<span class="flat">—</span>';var c=p>0.05?"up":p<-0.05?"down":"flat";return '<span class="'+c+'">'+(p>0?"+":"")+p.toFixed(d==null?1:d)+"%</span>";}
+function lastIdx(a){for(var i=a.length-1;i>=0;i--)if(a[i]!=null)return i;return -1;}
+function ymT(s){return s.slice(0,4)+"/"+s.slice(5);}
+/* 單位換算 */
+function cvPrice(v){return v==null?null:(ST.u==="tw"?v*M2P*ST.rate/1e4:v/M2F);}
+function cvRent(v){return v==null?null:(ST.u==="tw"?v*M2P*ST.rate:v/M2F);}
+function uPrice(){return ST.u==="tw"?"萬台幣/坪":"港元/呎";}
+function uRent(){return ST.u==="tw"?"台幣/坪/月":"港元/呎/月";}
+function fPrice(v){return v==null?"—":(ST.u==="tw"?fmtN(v,1):fmtN(v,0));}
+function fRent(v){return v==null?"—":(ST.u==="tw"?fmtN(v,0):fmtN(v,1));}
+function cvAmt(v){return v==null?null:(ST.u==="tw"?v*ST.rate/100:v/100);} /* 百萬港元 → 億 */
+function uAmt(){return ST.u==="tw"?"億台幣":"億港元";}
+function cvDeal(v,n){return (v==null||!n)?null:(ST.u==="tw"?v/n*100*ST.rate:v/n*100);} /* 每宗，萬 */
+function uDeal(){return ST.u==="tw"?"萬台幣":"萬港元";}
+function el(n,a,t){var e=document.createElementNS(SVG,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
+function nice(max){if(max<=0)return 1;var p=Math.pow(10,Math.floor(Math.log(max)/Math.LN10)),f=max/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
+function ticks(lo,hi,n){var st=nice((hi-lo)/n),a=[],v=Math.ceil(lo/st)*st;for(;v<=hi+st*1e-6;v+=st)a.push(+v.toFixed(8));return a;}
+function tickF(v,st){var d=st>=1?0:st>=0.1?1:2;return fmtN(v,d);}
+function xLabels(svg,labels,x,H,pb,W){var n=labels.length,yrs=Math.ceil(n/12),mxl=Math.max(3,Math.floor((W||860)/62)),step=[1,2,4,5,10].filter(function(s){return yrs/s<=mxl;})[0]||10;
+  for(var i=0;i<n;i++){if(labels[i].slice(5)==="01"&&(+labels[i].slice(0,4))%step===0){svg.appendChild(el("line",{x1:x(i),x2:x(i),y1:H-pb,y2:H-pb+4,stroke:"var(--line)"}));svg.appendChild(el("text",{x:x(i),y:H-pb+16,"text-anchor":"middle","font-size":11},labels[i].slice(0,4)));}}}
+/* 折線圖 */
+function cw(svg){var w=Math.round(svg.getBoundingClientRect().width);return w>200?Math.min(w,1150):860;}
+function lineChart(id,o){var svg=$(id),W=cw(svg),H=W<520?250:(o.h||320),pl=W<520?40:52,pr=14,pt=12,pb=26;svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.innerHTML="";
+  var n=o.labels.length,lo=Infinity,hi=-Infinity;o.series.forEach(function(s){s.vals.forEach(function(v){if(v!=null){if(v<lo)lo=v;if(v>hi)hi=v;}});});
+  if(!isFinite(lo)){svg.appendChild(el("text",{x:W/2,y:H/2,"text-anchor":"middle"},"沒有資料"));return;}
+  var pad=(hi-lo)*0.08||hi*0.05;lo=o.zero?0:Math.max(0,lo-pad);hi=hi+pad;var tk=ticks(lo,hi,5),st=tk.length>1?tk[1]-tk[0]:1;
+  function x(i){return pl+(n<2?0:i/(n-1)*(W-pl-pr));}function y(v){return pt+(1-(v-lo)/(hi-lo))*(H-pt-pb);}
+  tk.forEach(function(t){svg.appendChild(el("line",{x1:pl,x2:W-pr,y1:y(t),y2:y(t),stroke:"var(--line)","stroke-width":t===0?1.2:0.6}));svg.appendChild(el("text",{x:pl-6,y:y(t)+4,"text-anchor":"end","font-size":11},tickF(t,st)));});
+  xLabels(svg,o.labels,x,H,pb,W);
+  if(o.provFrom!=null&&o.provFrom<n){svg.appendChild(el("rect",{x:x(o.provFrom)-2,y:pt,width:W-pr-x(o.provFrom)+2,height:H-pt-pb,fill:"var(--warn-soft)",opacity:.6}));}
+  o.series.forEach(function(s){var d="",pen=false;s.vals.forEach(function(v,i){if(v==null){pen=false;return;}d+=(pen?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1);pen=true;});
+    svg.appendChild(el("path",{d:d,fill:"none",stroke:s.color,"stroke-width":s.w||2,"stroke-linejoin":"round","stroke-dasharray":s.dash||""}));});
+  var cur=el("line",{y1:pt,y2:H-pb,stroke:"var(--muted)","stroke-dasharray":"3 3",visibility:"hidden"});svg.appendChild(cur);
+  var dots=o.series.map(function(s){var c=el("circle",{r:3.5,fill:s.color,stroke:"var(--panel)","stroke-width":1.5,visibility:"hidden"});svg.appendChild(c);return c;});
+  function read(i){var h="<b>"+ymT(o.labels[i])+(o.flag&&o.flag(i)?"("+o.flag(i)+")":"")+"</b>";o.series.forEach(function(s,k){var v=s.vals[i];h+='<span><i style="background:'+s.color+'"></i>'+s.name+" <b>"+(v==null?"—":o.fmt(v))+"</b>"+(o.unit?" "+o.unit:"")+"</span>";
+      if(v!=null){dots[k].setAttribute("cx",x(i));dots[k].setAttribute("cy",y(v));dots[k].setAttribute("visibility","visible");}else dots[k].setAttribute("visibility","hidden");});
+    cur.setAttribute("x1",x(i));cur.setAttribute("x2",x(i));cur.setAttribute("visibility","visible");$(o.read).innerHTML=h;}
+  function mv(ev){var r=svg.getBoundingClientRect(),cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left,i=Math.round((cx/r.width*W-pl)/(W-pl-pr)*(n-1));read(Math.max(0,Math.min(n-1,i)));}
+  svg.onmousemove=mv;svg.ontouchstart=mv;svg.ontouchmove=mv;read(n-1);}
+/* 長條圖(堆疊或並排) */
+function barChart(id,o){var svg=$(id),W=cw(svg),H=W<520?240:(o.h||280),pl=W<520?40:52,pr=14,pt=12,pb=26;svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.innerHTML="";
+  var n=o.labels.length,hi=0;for(var i=0;i<n;i++){var t=0;o.series.forEach(function(s){var v=s.vals[i]||0;if(o.stack)t+=v;else t=Math.max(t,v);});if(t>hi)hi=t;}
+  if(o.line)o.line.vals.forEach(function(v){if(v!=null&&v>hi)hi=v;});
+  hi=hi*1.06||1;var tk=ticks(0,hi,5),st=tk.length>1?tk[1]-tk[0]:1,bw=(W-pl-pr)/n,k=o.series.length;
+  function x(i){return pl+(i+0.5)*bw;}function y(v){return pt+(1-v/hi)*(H-pt-pb);}
+  tk.forEach(function(t){svg.appendChild(el("line",{x1:pl,x2:W-pr,y1:y(t),y2:y(t),stroke:"var(--line)","stroke-width":t===0?1.2:0.6}));svg.appendChild(el("text",{x:pl-6,y:y(t)+4,"text-anchor":"end","font-size":11},tickF(t,st)));});
+  if(o.yearLabels){var stp=[1,2,5,10].filter(function(s){return n/s<=Math.max(3,Math.floor(W/48));})[0]||10;o.labels.forEach(function(l,i){if((+l)%stp===0)svg.appendChild(el("text",{x:x(i),y:H-pb+16,"text-anchor":"middle","font-size":11},l));});}else xLabels(svg,o.labels,x,H,pb,W);
+  for(var i2=0;i2<n;i2++){var base=0;o.series.forEach(function(s,j){var v=s.vals[i2];if(v==null)return;var w=o.stack?Math.max(1,bw*0.78):Math.max(1,bw*0.8/k),xx=o.stack?x(i2)-w/2:x(i2)-bw*0.4+j*w,yy=y(base+v),hh=y(base)-yy;
+      svg.appendChild(el("rect",{x:xx.toFixed(1),y:yy.toFixed(1),width:w.toFixed(1),height:Math.max(0,hh).toFixed(1),fill:s.color,opacity:(o.dim&&o.dim(i2))?0.45:1}));if(o.stack)base+=v;});}
+  if(o.line){var d="",pen=false;o.line.vals.forEach(function(v,i){if(v==null){pen=false;return;}d+=(pen?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1);pen=true;});svg.appendChild(el("path",{d:d,fill:"none",stroke:o.line.color,"stroke-width":2}));}
+  var cur=el("rect",{y:pt,height:H-pt-pb,width:Math.max(2,bw),fill:"var(--ink)",opacity:.08,visibility:"hidden"});svg.appendChild(cur);
+  function read(i){var h="<b>"+(o.yearLabels?o.labels[i]+" 年":ymT(o.labels[i]))+(o.flag&&o.flag(i)?"("+o.flag(i)+")":"")+"</b>",tot=0;o.series.forEach(function(s){var v=s.vals[i];if(v!=null)tot+=v;h+='<span><i style="background:'+s.color+'"></i>'+s.name+" <b>"+(v==null?"—":o.fmt(v))+"</b></span>";});
+    if(o.stack)h+="<span>合計 <b>"+o.fmt(tot)+"</b>"+(o.unit?" "+o.unit:"")+"</span>";else if(o.unit)h+="<span>"+o.unit+"</span>";
+    if(o.line){var lv=o.line.vals[i];h+='<span><i style="background:'+o.line.color+'"></i>'+o.line.name+" <b>"+(lv==null?"—":o.fmt(lv))+"</b></span>";}
+    cur.setAttribute("x",x(i)-bw/2);cur.setAttribute("visibility","visible");$(o.read).innerHTML=h;}
+  function mv(ev){var r=svg.getBoundingClientRect(),cx=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left,i=Math.floor((cx/r.width*W-pl)/bw);read(Math.max(0,Math.min(n-1,i)));}
+  svg.onmousemove=mv;svg.ontouchstart=mv;svg.ontouchmove=mv;read(n-1);}
+function cut(arr,r){return r?arr.slice(Math.max(0,arr.length-r)):arr;}
+function flagTxt(f){if(!f)return "";var a=[];if(f.indexOf("P")>=0)a.push("臨時");if(f.indexOf("Z")>=0)a.push("成交少");return a.join("、");}
+/* 資訊列與方塊 */
+function tiles(){var li=lastIdx(D.pidx.All),v=D.pidx.All[li],yo=pct(v,D.pidx.All[li-12]),mx=-1,mi=0;D.pidx.All.forEach(function(x,i){if(x!=null&&x>mx){mx=x;mi=i;}});
+  var ri=lastIdx(D.ridx.All),rv=D.ridx.All[ri],pi=PM.length-1,h="";
+  function tile(k,v,u,n){return '<div class="tile"><div class="k">'+k+'</div><div class="v">'+v+(u?"<small>"+u+"</small>":"")+'</div><div class="n">'+n+"</div></div>";}
+  h+=tile("售價指數("+ymT(IM[li])+")",fmtN(v,1),"","年增 "+pctH(yo)+"　比 "+ymT(IM[mi])+" 高點 "+pctH(pct(v,mx)));
+  h+=tile("租金指數("+ymT(IM[ri])+")",fmtN(rv,1),"","年增 "+pctH(pct(rv,D.ridx.All[ri-12])));
+  REG.forEach(function(r){var a=D.price.A[r[0]],i=lastIdx(a);h+=tile(r[1]+"小單位(A 類)均價",fPrice(cvPrice(a[i])),uPrice(),ymT(PM[i])+"　年增 "+pctH(pct(a[i],a[i-12])));});
+  var si=SM.length-1,pn=D.sales.pn[si],sn=D.sales.sn[si];
+  h+=tile("住宅成交("+ymT(SM[si])+")",fmtN(pn+sn,0),"宗","一手 "+fmtN(pn,0)+"、二手 "+fmtN(sn,0)+"　年增 "+pctH(pct(pn+sn,D.sales.pn[si-12]+D.sales.sn[si-12])));
+  $("tiles").innerHTML=h;}
+/* 圖 1:售價/租金/回報率 */
+function seriesOf(met,c,rk){var p=D.price[c][rk],r=D.rent[c][rk];if(met==="price")return p.map(cvPrice);if(met==="rent")return r.map(cvRent);return p.map(function(v,i){return (v&&r[i]!=null)?r[i]*12/v*100:null;});}
+function draw1(){var met=ST.met,c=ST.cls,r=ST.rng.c1,nm={price:"平均售價",rent:"平均租金",yield:"租金回報率"}[met],u=met==="price"?uPrice():met==="rent"?uRent():"%";
+  $("c1Title").textContent=CLS.filter(function(x){return x[0]===c;})[0][1]+nm+"(每月)";
+  var fl=met==="rent"?D.rfl:D.pfl,L=cut(PM,r),off=PM.length-L.length;
+  lineChart("c1",{labels:L,read:"c1Read",unit:u,fmt:met==="price"?fPrice:met==="rent"?fRent:function(v){return v.toFixed(2);},
+    series:REG.map(function(g){return {name:g[1],color:g[2],vals:cut(seriesOf(met,c,g[0]),r)};}),
+    flag:function(i){var s="";REG.forEach(function(g){var f=(fl[c+g[0]]||{})[i+off];if(f)s+=f;});if(met==="yield"){REG.forEach(function(g){var f=(D.rfl[c+g[0]]||{})[i+off];if(f)s+=f;});}return flagTxt(s);}});
+  /* 表:5 類 × 3 區最新值 */
+  var h="<thead><tr><th>面積分級</th>";REG.forEach(function(g){h+='<th class="num">'+g[1]+'</th><th class="num">年增</th>';});h+="</tr></thead><tbody>";var pv=false,zz=false;
+  CLS.forEach(function(k){h+='<tr class="'+(k[0]===c?"sel":"")+'"><td>'+k[1]+"</td>";REG.forEach(function(g){var a=seriesOf(met,k[0],g[0]),raw=met==="rent"?D.rent[k[0]][g[0]]:D.price[k[0]][g[0]],i=lastIdx(a),f=((met==="rent"?D.rfl:D.pfl)[k[0]+g[0]]||{})[i]||"";
+      if(f.indexOf("P")>=0)pv=true;var z=f.indexOf("Z")>=0;if(z)zz=true;
+      h+='<td class="num">'+(met==="price"?fPrice(a[i]):met==="rent"?fRent(a[i]):(a[i]==null?"—":a[i].toFixed(2)+"%"))+(z?'<sup class="lown">少</sup>':"")+'</td><td class="num">'+(met==="yield"?(a[i]==null||a[i-12]==null?"—":((a[i]-a[i-12])>0?"+":"")+(a[i]-a[i-12]).toFixed(2)+" 點"):pctH(pct(raw[i],raw[i-12])))+"</td>";});h+="</tr>";});
+  $("t1").innerHTML=h+"</tbody>";
+  $("t1Note").textContent="表格是 "+ymT(PM[PM.length-1])+" 的"+nm+(met==="yield"?"":"("+u+")")+"，年增是和去年同月比"+(pv?";這個月是臨時數字，之後會修正":"")+(zz?";標「少」的是當月成交很少，數字跳動大":"")+"。";}
+function draw2(){var k=ST.idx,r=ST.rng.c2,L=cut(IM,r),off=IM.length-L.length,pf=null;for(var i=0;i<IM.length;i++){if(D.pidxf[i]){pf=i;break;}}
+  lineChart("c2",{labels:L,read:"c2Read",fmt:function(v){return fmtN(v,1);},provFrom:pf!=null?Math.max(0,pf-off):null,
+    series:[{name:"售價指數",color:"var(--s1)",vals:cut(D.pidx[k],r)},{name:"租金指數",color:"var(--s2)",vals:cut(D.ridx[k],r)}],flag:function(i){return flagTxt(D.pidxf[i+off]||"");}});
+  var a=D.pidx[k],li=lastIdx(a),mx=-1,mi=0;a.forEach(function(x,i){if(x!=null&&x>mx){mx=x;mi=i;}});
+  $("c2Note").innerHTML="售價指數最新 "+fmtN(a[li],1)+"("+ymT(IM[li])+")，歷史高點 "+fmtN(mx,1)+"("+ymT(IM[mi])+")，距高點 "+pctH(pct(a[li],mx))+";近 1 年 "+pctH(pct(a[li],a[li-12]))+"、近 3 年 "+pctH(pct(a[li],a[li-36]))+"、近 5 年 "+pctH(pct(a[li],a[li-60]))+"。淡黃色區塊是臨時數字。指數已排除成交組合的影響，比平均售價適合看漲跌。";}
+function draw3(){var k=ST.sal,r=ST.rng.c3,f=k==="n"?function(v){return v;}:cvAmt;
+  barChart("c3",{labels:cut(SM,r),read:"c3Read",stack:true,unit:k==="n"?"宗":uAmt(),fmt:function(v){return fmtN(v,k==="n"?0:(ST.u==="tw"?0:1));},
+    series:[{name:"一手",color:"var(--s2)",vals:cut(D.sales["p"+k].map(f),r)},{name:"二手",color:"var(--s1)",vals:cut(D.sales["s"+k].map(f),r)}]});}
+function sumR(a,e,n){var s=0;for(var i=e-n+1;i<=e;i++){if(a[i]==null)return null;s+=a[i];}return s;}
+function drawLR(){var e=LM.length-1,L=D.lr,h='<thead><tr><th>分區</th><th class="num">'+ymT(LM[e])+' 宗數</th><th class="num">近 12 月宗數</th><th class="num">年增</th><th class="num">近 12 月平均每宗('+uDeal()+")</th></tr></thead><tbody>",tn=0,tp=0,tv=0;
+  $("lrTitle").textContent="土地註冊處 10 個分區的成交(到 "+ymT(LM[e])+")";
+  D.lrd.forEach(function(n){var a=L.dn[n],v=L.dv[n],s=sumR(a,e,12),p=sumR(a,e-12,12),sv=sumR(v,e,12);tn+=s;tp+=p;tv+=sv;
+    h+="<tr><td>"+n+'</td><td class="num">'+fmtN(a[e],0)+'</td><td class="num">'+fmtN(s,0)+'</td><td class="num">'+pctH(pct(s,p))+'</td><td class="num">'+fmtN(cvDeal(sv,s),0)+"</td></tr>";});
+  var all=D.lrd.reduce(function(t,n){return t+L.dn[n][e];},0);
+  h+='<tr class="tot"><td>合計</td><td class="num">'+fmtN(all,0)+'</td><td class="num">'+fmtN(tn,0)+'</td><td class="num">'+pctH(pct(tn,tp))+'</td><td class="num">'+fmtN(cvDeal(tv,tn),0)+"</td></tr>";
+  $("t2").innerHTML=h+"</tbody>";
+  var lab=ST.u==="tw"?null:["200 萬以下","200～300 萬","300～500 萬","500～1,000 萬","1,000 萬以上"],lo=[0,2,3,5,10],hi=[2,3,5,10,null];
+  function bl(i){if(lab)return lab[i]+"港元";function t(m){return fmtN(Math.round(m*ST.rate*100/10)*10,0);}return hi[i]==null?t(lo[i])+" 萬台幣以上":lo[i]===0?t(hi[i])+" 萬台幣以下":t(lo[i])+"～"+t(hi[i])+" 萬台幣";}
+  var cur=L.bands.map(function(b){return sumR(b,e,12);}),prv=L.bands.map(function(b){return sumR(b,e-12,12);}),ct=cur.reduce(function(a,b){return a+b;},0),pt=prv.reduce(function(a,b){return a+b;},0),bh="";
+  cur.forEach(function(v,i){var p=v/ct*100,q=prv[i]/pt*100;bh+='<div class="brow"><span class="bl">'+bl(i)+'</span><span class="bb"><i style="width:'+p.toFixed(1)+'%"></i></span><span class="bv">'+p.toFixed(1)+'%<small>去年 '+q.toFixed(1)+"%</small></span></div>";});
+  $("bands").innerHTML=bh;var b20=sumR(L.b20,e,12);
+  $("bandNote").textContent="近 12 個月(到 "+ymT(LM[e])+")住宅買賣合約 "+fmtN(ct,0)+" 宗的總價分布，小字是前 12 個月的占比。"+(b20!=null?"其中 2,000 萬港元以上 "+fmtN(b20,0)+" 宗("+(b20/ct*100).toFixed(1)+"%)。":"")+(ST.u==="tw"?"級距原本是港元(200、300、500、1,000 萬)，用上面的匯率換成台幣。":"");}
+/* 地圖 */
+function mval(d,k){var fc=d.fc1[5]+d.fc2[5];return k==="stock"?d.stock[5]:k==="vacPct"?d.vacPct:k==="fc"?fc:(d.stock[5]?fc/d.stock[5]*100:null);}
+function mfmt(v,k){return v==null?"—":(k==="stock"||k==="fc")?fmtN(v,0):v.toFixed(1)+"%";}
+function drawMap(){var k=ST.map,svg=$("map"),byN={},vals=[];D.dist.forEach(function(d){byN[d.name]=d;var v=mval(d,k);if(v!=null)vals.push(v);});
+  var mx=Math.max.apply(null,vals),nm={stock:D.stockY+" 年底存量(戶)",vacPct:D.stockY+" 年底空置率",fc:D.fcY[0]+"～"+D.fcY[1]+" 年預測落成(戶)",fcPct:D.fcY[0]+"～"+D.fcY[1]+" 年預測落成占存量"}[k];
+  function paint(sv,inset){sv.innerHTML="";var ps={};
+    G.areas.forEach(function(a){var d=byN[a.name],v=d?mval(d,k):null,op=v==null?0:0.1+0.85*Math.sqrt(v/(mx||1));
+      var p=el("path",{d:a.d,"class":"ar"+(ST.sel===a.name?" sel":""),fill:v==null?"var(--nodata)":"var(--chart)","fill-opacity":v==null?1:op.toFixed(2),tabindex:inset&&a.region==="N"?-1:0,"aria-label":a.name});
+      p.onclick=function(){pick(a.name);};p.onkeydown=function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();pick(a.name);}};sv.appendChild(p);ps[a.name]=p;});return ps;}
+  function labels(sv,kk,want){G.areas.forEach(function(a){if(!want(a))return;var d=byN[a.name],v=d?mval(d,k):null,fs=11*kk;
+      sv.appendChild(el("text",{x:a.c[0],y:a.c[1]-fs*0.15,"class":"lb","font-size":fs.toFixed(1),"stroke-width":(3*kk).toFixed(1)},a.name));
+      sv.appendChild(el("text",{x:a.c[0],y:a.c[1]+fs*1.05,"class":"lb","font-size":(fs*0.95).toFixed(1),"font-weight":700,"stroke-width":(3*kk).toFixed(1)},mfmt(v,k)));});}
+  svg.setAttribute("viewBox","0 0 "+G.w+" "+G.h);var k1=G.w/(svg.getBoundingClientRect().width||500);paint(svg,false);
+  var s2=$("map2"),ps2=paint(s2,true),x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;s2.setAttribute("viewBox","0 0 "+G.w+" "+G.h);
+  G.areas.forEach(function(a){if(a.region==="N")return;var b=ps2[a.name].getBBox();x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.width);y1=Math.max(y1,b.y+b.height);});
+  x0-=4;y0-=4;x1+=4;y1+=4;s2.setAttribute("viewBox",x0.toFixed(1)+" "+y0.toFixed(1)+" "+(x1-x0).toFixed(1)+" "+(y1-y0).toFixed(1));
+  var k2=(x1-x0)/(s2.getBoundingClientRect().width||500);
+  labels(svg,k1,function(a){return a.region==="N";});labels(s2,k2,function(a){return a.region!=="N";});
+  svg.appendChild(el("rect",{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:"none",stroke:"var(--accent)","stroke-dasharray":(4*k1)+" "+(3*k1),"stroke-width":1.2*k1,"pointer-events":"none"}));
+  $("mapLegend").innerHTML="<span>"+nm+":</span>"+[0.05,0.25,0.5,0.75,1].map(function(f){var vv=mx*f;return '<span><i style="background:var(--chart);opacity:'+(0.1+0.85*Math.sqrt(f)).toFixed(2)+'"></i>'+mfmt(vv,k)+"</span>";}).join("");
+  $("mapTitle").textContent="18 區:私人住宅存量、空置與未來供應";
+  var h='<thead><tr><th>地區</th><th class="num">存量</th><th class="num">空置率</th><th class="num">'+D.compY+' 落成</th><th class="num">'+D.fcY[0]+' 預測</th><th class="num">'+D.fcY[1]+' 預測</th><th class="num">2 年占存量</th></tr></thead><tbody>';
+  function row(d,n,cls){var fc=d.fc1[5]+d.fc2[5];return '<tr class="'+cls+(ST.sel===n?" sel":"")+'" data-n="'+n+'"><td>'+n+'</td><td class="num">'+fmtN(d.stock[5],0)+'</td><td class="num">'+(d.vacPct==null?"—":d.vacPct.toFixed(1)+"%")+'</td><td class="num">'+fmtN(d.comp[5],0)+'</td><td class="num">'+fmtN(d.fc1[5],0)+'</td><td class="num">'+fmtN(d.fc2[5],0)+'</td><td class="num">'+(d.stock[5]?(fc/d.stock[5]*100).toFixed(1)+"%":"—")+"</td></tr>";}
+  [["H","港島"],["K","九龍"],["N","新界"]].forEach(function(g){if(D.agg[g[0]])h+=row(D.agg[g[0]],g[1],"tot");D.dist.filter(function(d){return d.region===g[0];}).forEach(function(d){h+=row(d,d.name,"row");});});
+  if(D.agg.T)h+=row(D.agg.T,"全港","tot");$("t3").innerHTML=h+"</tbody>";
+  Array.prototype.forEach.call($("t3").querySelectorAll("tr.row"),function(tr){tr.onclick=function(){pick(tr.getAttribute("data-n"));};});
+  $("mapNote").textContent="存量與空置是 "+D.stockY+" 年底的私人住宅(不含公屋、居屋);預測落成是差餉物業估價署對 "+D.fcY[0]+"、"+D.fcY[1]+" 年的預測。「2 年占存量」= 兩年預測落成 ÷ 現有存量，越高代表未來新供應的壓力越大。";tip();}
+function pick(n){ST.sel=ST.sel===n?null:n;drawMap();}
+function tip(){var d=null;D.dist.forEach(function(x){if(x.name===ST.sel)d=x;});if(!d){$("tip").textContent="點地圖或右表的區名看細節";return;}
+  var cl=["A","B","C","D","E"],fc=d.fc1.map(function(v,i){return v+d.fc2[i];});
+  $("tip").innerHTML="<b>"+d.name+"</b>　存量 "+fmtN(d.stock[5],0)+" 戶("+cl.map(function(c,i){return c+" "+(d.stock[i]/d.stock[5]*100).toFixed(0)+"%";}).join("、")+")　空置 "+fmtN(d.vac,0)+" 戶("+(d.vacPct==null?"—":d.vacPct.toFixed(1)+"%")+")<br>"+D.fcY[0]+"～"+D.fcY[1]+" 年預測落成 "+fmtN(fc[5],0)+" 戶:"+cl.map(function(c,i){return c+" 類 "+fmtN(fc[i],0);}).join("、");}
+function draw4(){var A=D.ann,i0=A.years.indexOf(2000);if(i0<0)i0=0;var yrs=A.years.slice(i0).map(String),comp=A.comp.slice(i0),take=A.take.slice(i0),ly=A.years[A.years.length-1],T=D.agg.T,part=/Provisional/i.test(A.compNote||"");
+  var fcAdd=[];if(T){D.fcY.forEach(function(y,j){if(y>ly){yrs.push(String(y));comp.push(T[j?"fc2":"fc1"][5]);take.push(null);fcAdd.push(y);}else if(y===ly&&part){comp[comp.length-1]=T[j?"fc2":"fc1"][5];fcAdd.push(y);}});}
+  barChart("c4",{labels:yrs,read:"c4Read",yearLabels:true,unit:"戶",fmt:function(v){return fmtN(v,0);},dim:function(i){return fcAdd.indexOf(+yrs[i])>=0;},
+    series:[{name:"落成量",color:"var(--s1)",vals:comp},{name:"入住量",color:"var(--s3)",vals:take}],flag:function(i){return fcAdd.indexOf(+yrs[i])>=0?"預測":"";}});
+  var vi=lastIdx(A.vacPct);$("c4Note").textContent="落成量是當年新建成的私人住宅，入住量是當年淨增加的有人住單位;落成長期多於入住，空置就會上升。顏色較淡的 "+fcAdd.join("、")+" 年是差餉物業估價署的預測落成量。"+(vi>=0?A.years[vi]+" 年底全港空置率 "+A.vacPct[vi].toFixed(1)+"%("+fmtN(A.vac[vi],0)+" 戶)。":"");}
+function all(){tiles();draw1();draw2();draw3();drawLR();drawMap();draw4();
+  $("unitNote").textContent=ST.u==="tw"?"1 萬台幣/坪 ≈ "+fmtN(1e4/M2P/ST.rate*1/M2F*1,0)+" 港元/呎":"1,000 港元/呎 ≈ "+fmtN(1000*M2F*M2P*ST.rate/1e4,1)+" 萬台幣/坪";}
+function grp(id,attr,get,set){var g=$(id);function mark(){Array.prototype.forEach.call(g.querySelectorAll("button"),function(b){var on=String(b.getAttribute(attr))===String(get());b.className=on?"on":"";b.setAttribute("aria-pressed",on);});}
+  g.addEventListener("click",function(ev){var b=ev.target.closest("button");if(!b)return;set(b.getAttribute(attr));mark();});mark();}
+CLS.forEach(function(c){var b=document.createElement("button");b.setAttribute("data-c",c[0]);b.textContent=c[1];$("clsGrp").appendChild(b);});
+grp("unitGrp","data-u",function(){return ST.u;},function(v){ST.u=v;save();all();});
+grp("metGrp","data-m",function(){return ST.met;},function(v){ST.met=v;draw1();});
+grp("clsGrp","data-c",function(){return ST.cls;},function(v){ST.cls=v;draw1();});
+grp("idxGrp","data-k",function(){return ST.idx;},function(v){ST.idx=v;draw2();});
+grp("salGrp","data-k",function(){return ST.sal;},function(v){ST.sal=v;draw3();});
+grp("mapGrp","data-k",function(){return ST.map;},function(v){ST.map=v;drawMap();});
+Array.prototype.forEach.call(document.querySelectorAll(".rng"),function(g){var f=g.getAttribute("data-for");if(!g.id)g.id="rng_"+f;grp(g.id,"data-r",function(){return ST.rng[f];},function(v){ST.rng[f]=+v;({c1:draw1,c2:draw2,c3:draw3})[f]();});});
+var ri=$("rate");ri.value=ST.rate;ri.addEventListener("change",function(){var v=parseFloat(ri.value);if(!(v>1&&v<10)){ri.value=ST.rate;return;}ST.rate=v;save();all();});
+$("dataInfo").textContent="售價、租金、指數到 "+ymT(PM[PM.length-1])+"，土地註冊處到 "+ymT(LM[LM.length-1])+"　資料抓取 "+(D.fetched||"").slice(0,10)+"(每月更新一次)";
+all();
+var rz=null,lw=window.innerWidth;addEventListener("resize",function(){if(window.innerWidth===lw)return;lw=window.innerWidth;clearTimeout(rz);rz=setTimeout(all,200);});
+})();
+</script>
+</body>
+</html>
